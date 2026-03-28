@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🐾 Rex el cachorro virtual</title>
+    <!-- Fuentes cálidas y agradables -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+    <!-- Iconos de Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            /* Colores Neumórficos base */
+            --bg-color: #d8ebd5; /* Verde pastel */
+            --shadow-light: #ffffff;
+            --shadow-dark: #b5c9b2; /* Verde más oscuro para sombras */
+            
+            /* Colores cálidos para botones */
+            --teal: #14b8a6;
+            --soft-red: #fb7185; 
+            
+            --text-main: #475569;
+            --text-muted: #94a3b8;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        /* Contenedor principal estilo Neumórfico (Elevado) */
+        .container {
+            background-color: var(--bg-color);
+            border-radius: 40px;
+            box-shadow: 15px 15px 30px var(--shadow-dark), 
+                       -15px -15px 30px var(--shadow-light);
+            padding: 50px 40px;
+            width: 90%;
+            max-width: 900px;
+            text-align: center;
+            border: 2px solid rgba(255, 255, 255, 0.4);
+        }
+
+        h1 {
+            margin-top: 0;
+            margin-bottom: 40px;
+            font-size: 34px;
+            font-weight: 900;
+            color: #334155;
+            letter-spacing: -0.02em;
+            text-shadow: 2px 2px 4px rgba(163, 177, 198, 0.4), -2px -2px 4px rgba(255,255,255,1);
+        }
+
+        /* Marco de video - Acolchado y hundido (Inset) */
+        .video-wrapper {
+            position: relative;
+            width: 100%;
+            padding-bottom: 56.25%; 
+            /* Textura punteada/acolchada sutil */
+            background-image: radial-gradient(var(--shadow-light) 2px, transparent 2px),
+                              radial-gradient(var(--shadow-light) 2px, transparent 2px);
+            background-size: 20px 20px;
+            background-position: 0 0, 10px 10px;
+            background-color: #cadac7; /* Fondo ligeramente más oscuro que el general (verde) */
+            
+            border-radius: 30px;
+            margin-bottom: 45px;
+            /* Efecto hundido profundo */
+            box-shadow: inset 12px 12px 24px var(--shadow-dark), 
+                        inset -12px -12px 24px var(--shadow-light);
+            transition: box-shadow 0.4s ease-in-out, border 0.4s ease-in-out;
+            border: 4px solid transparent; 
+            overflow: hidden;
+            
+            /* Optimización de Hardware Acceleration para evitar repaints laggeados */
+            transform: translateZ(0);
+            will-change: box-shadow;
+        }
+
+        /* Brillo sutil verde cuando escucha */
+        .video-wrapper.listening {
+            box-shadow: inset 12px 12px 24px var(--shadow-dark), 
+                        inset -12px -12px 24px var(--shadow-light),
+                        0 0 25px 8px rgba(20, 184, 166, 0.5); /* Glow verde (teal) */
+            border-color: rgba(20, 184, 166, 0.3);
+        }
+
+        /* Alfombra tejida (Debajo del perro, dentro del marco) */
+        .rug {
+            position: absolute;
+            bottom: 5%;
+            left: 15%;
+            width: 70%;
+            height: 25%;
+            border-radius: 50%;
+            /* Patrón de tejido lineal de alfombra */
+            background: repeating-linear-gradient(
+                -45deg,
+                #d39670,
+                #d39670 10px,
+                #c28e6c 10px,
+                #c28e6c 20px
+            );
+            /* Tridimensionalidad de la alfombra sobre el piso */
+            box-shadow: 0 10px 15px rgba(0,0,0,0.1), inset 0 0 15px rgba(0,0,0,0.15);
+            opacity: 0.85;
+            pointer-events: none;
+            z-index: 1; /* Detrás del video */
+            
+            transform: translateZ(0); 
+            will-change: transform;
+        }
+
+        /* El video se superpone con fondo transparente */
+        video {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain; /* Contain: evita recortar al perrito Lottie */
+            opacity: 0; /* Oculto por definición usando CSS como fue exigido */
+            pointer-events: none;
+            z-index: 2; /* Arriba de la alfombra */
+            filter: drop-shadow(0 15px 15px rgba(0,0,0,0.15)); 
+            
+            /* Optimización crítica de capa de GPU. Transiciones de opacidad en GPU son inmediatas */
+            transition: opacity 0.1s ease-in-out; /* Super rápido para respuesta inmediata */
+            will-change: opacity;
+            transform: translateZ(0);
+        }
+
+        /* Ejecución inmediata por CSS de la visibilidad */
+        video.active {
+            opacity: 1;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 30px;
+        }
+
+        .buttons-group {
+            display: flex;
+            gap: 25px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        /* Botones Neumórficos */
+        button {
+            border: none;
+            border-radius: 50px;
+            padding: 16px 40px;
+            font-size: 19px;
+            font-weight: 800;
+            font-family: 'Nunito', sans-serif;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            display: flex;
+            align-items: center;
+            color: #fff;
+            gap: 12px;
+        }
+
+        button i {
+            font-size: 22px;
+        }
+
+        /* Botón Start (Teal) */
+        button#start-btn {
+            background-color: var(--teal);
+            box-shadow: 8px 8px 16px rgba(20, 184, 166, 0.3), 
+                       -8px -8px 16px var(--shadow-light);
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+
+        button#start-btn:hover {
+            background-color: #0f9d8f;
+            transform: translateY(-2px);
+            box-shadow: 10px 10px 20px rgba(20, 184, 166, 0.4), 
+                       -10px -10px 20px var(--shadow-light);
+        }
+
+        button#start-btn:active {
+            transform: translateY(2px);
+            box-shadow: inset 4px 4px 8px rgba(0,0,0,0.1),
+                        inset -4px -4px 8px rgba(255,255,255,0.2);
+        }
+
+        /* Botón Stop (Rojo Suave) */
+        button.btn-stop {
+            background-color: var(--soft-red);
+            box-shadow: 8px 8px 16px rgba(251, 113, 133, 0.3), 
+                       -8px -8px 16px var(--shadow-light);
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+
+        button.btn-stop:hover {
+            background-color: #f43f5e;
+            transform: translateY(-2px);
+            box-shadow: 10px 10px 20px rgba(251, 113, 133, 0.4), 
+                       -10px -10px 20px var(--shadow-light);
+        }
+
+        button.btn-stop:active {
+            transform: translateY(2px);
+            box-shadow: inset 4px 4px 8px rgba(0,0,0,0.1),
+                        inset -4px -4px 8px rgba(255,255,255,0.2);
+        }
+
+        button:disabled {
+            background-color: #cbd5e1 !important;
+            color: #94a3b8 !important;
+            cursor: not-allowed;
+            transform: none !important;
+            text-shadow: none !important;
+            box-shadow: inset 4px 4px 8px var(--shadow-dark), 
+                        inset -4px -4px 8px var(--shadow-light) !important;
+        }
+
+        /* Sección de Estados */
+        .status-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            min-height: 85px;
+        }
+
+        /* Tarjeta de estado (Neuromorfismo Inset) */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 14px 28px;
+            background-color: var(--bg-color);
+            border-radius: 40px;
+            box-shadow: inset 6px 6px 12px var(--shadow-dark), 
+                        inset -6px -6px 12px var(--shadow-light);
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--text-main);
+            transition: all 0.3s ease;
+        }
+
+        /* Luces indicadoras (LED) */
+        .status-light {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background-color: #94a3b8; /* Gris por defecto */
+            margin-right: 15px;
+            box-shadow: inset 2px 2px 4px rgba(0,0,0,0.2),
+                        inset -2px -2px 4px rgba(255,255,255,0.5);
+            transition: all 0.3s;
+        }
+
+        .status-badge.listening .status-light {
+            background-color: #22c55e;
+            box-shadow: inset 2px 2px 4px rgba(0,0,0,0.1),
+                        inset -2px -2px 4px rgba(255,255,255,0.4),
+                        0 0 12px #22c55e;
+            animation: pulse-led 1.5s infinite;
+        }
+
+        .status-badge.stopped .status-light {
+            background-color: #ef4444;
+            box-shadow: inset 2px 2px 4px rgba(0,0,0,0.1),
+                        inset -2px -2px 4px rgba(255,255,255,0.4),
+                        0 0 10px rgba(239, 68, 68, 0.4);
+        }
+
+        @keyframes pulse-led {
+            0% { box-shadow: inset 2px 2px 4px rgba(0,0,0,0.1), inset -2px -2px 4px rgba(255,255,255,0.4), 0 0 0 0 rgba(34, 197, 94, 0.6); }
+            70% { box-shadow: inset 2px 2px 4px rgba(0,0,0,0.1), inset -2px -2px 4px rgba(255,255,255,0.4), 0 0 0 8px rgba(34, 197, 94, 0); }
+            100% { box-shadow: inset 2px 2px 4px rgba(0,0,0,0.1), inset -2px -2px 4px rgba(255,255,255,0.4), 0 0 0 0 rgba(34, 197, 94, 0); }
+        }
+
+        .prediction-text {
+            font-size: 20px;
+            font-weight: 900;
+            color: var(--teal);
+            /* Optimizando la transición de texto para evitar layout recalculations costosos */
+            will-change: opacity;
+            transform: translateZ(0);
+        }
+    </style>
+    <!-- Librerías de TensorFlow.js y Speech Commands -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/speech-commands@0.4.0/dist/speech-commands.min.js"></script>
+</head>
+<body>
+
+    <div class="container">
+        <h1>🐾 Rex el cachorro virtual</h1>
+        
+        <div class="video-wrapper" id="video-frame">
+            <div class="rug"></div>
+
+            <!-- Precarga Agresiva Obligatoria: preload="auto" ya está listo en el HTML. -->
+            <video id="video-base" src="postura_base.webm" preload="auto" loop muted playsinline class="active"></video>
+            <!-- Aseguramos los mismos nombres exactos que solicitaste para la optimización DOM -->
+            <video id="video-sentado" src="Sentado.webm" preload="auto" muted playsinline></video>
+            <video id="video-pata" src="pata.webm" preload="auto" muted playsinline></video>
+            <video id="video-cola" src="cola.webm" preload="auto" muted playsinline></video>
+        </div>
+
+        <div class="controls">
+            <div class="buttons-group">
+                <button id="start-btn" type="button" onclick="init()">
+                    <i class="fa-solid fa-microphone"></i> Activar Micrófono
+                </button>
+                <button id="stop-btn" type="button" class="btn-stop" onclick="stop()" disabled>
+                    <i class="fa-solid fa-stop"></i> Detener IA
+                </button>
+            </div>
+            
+            <div class="status-container">
+                <div id="status" class="status-badge stopped">
+                    <div class="status-light"></div>
+                    <span id="status-text">¡Listo para jugar! Haz clic en Activar</span>
+                </div>
+                <div id="prediction" class="prediction-text"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const URL = "https://teachablemachine.withgoogle.com/models/Qskf9DRyy/";
+
+        let recognizer;
+        let isListening = false;
+        let resetTimer = null;
+
+        // Caché de elementos del DOM para evitar busquedas dinámicas en el event loop crítico
+        const videos = {
+            base: document.getElementById('video-base'),
+            sentado: document.getElementById('video-sentado'),
+            pata: document.getElementById('video-pata'),
+            cola: document.getElementById('video-cola')
+        };
+        
+        let currentActiveVideo = videos.base; // Referencia O(1)
+        const videoWrapper = document.getElementById('video-frame');
+        
+        // Elementos de UI
+        const statusBadge = document.getElementById('status');
+        const statusText = document.getElementById('status-text');
+        const predictionDiv = document.getElementById('prediction');
+        const startBtn = document.getElementById('start-btn');
+        const stopBtn = document.getElementById('stop-btn');
+
+        async function createModel() {
+            const checkpointURL = URL + "model.json";
+            const metadataURL = URL + "metadata.json";
+
+            const recognizer = speechCommands.create(
+                "BROWSER_FFT", 
+                undefined, 
+                checkpointURL, 
+                metadataURL
+            );
+
+            await recognizer.ensureModelLoaded();
+            return recognizer;
+        }
+
+        async function init() {
+            if (isListening) return;
+
+            startBtn.disabled = true;
+            startBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Cargando IA...';
+            statusText.innerText = "Preparando magia...";
+            statusBadge.classList.remove('stopped', 'listening');
+
+            try {
+                if (!recognizer) {
+                    recognizer = await createModel();
+                }
+                const classLabels = recognizer.wordLabels(); 
+
+                startBtn.innerHTML = '<i class="fa-solid fa-microphone"></i> Activar Micrófono';
+                stopBtn.disabled = false;
+                
+                statusText.innerText = "¡Esperando tu orden!...";
+                statusBadge.classList.add('listening');
+                videoWrapper.classList.add('listening'); 
+                
+                isListening = true;
+                
+                // Asegurar que al inicio o reconexión se limpie el buffer base
+                videos.base.play().catch(() => {});
+
+                // Bloque ultra-optimizado del Recognizer
+                recognizer.listen(result => {
+                    const scores = result.scores;
+                    let bestScore = 0;
+                    let bestClass = "";
+
+                    // Búsqueda lineal O(N) muy pequeña (4 clases), ultra rápido en memoria
+                    for (let i = 0; i < classLabels.length; i++) {
+                        if (scores[i] > bestScore) {
+                            bestScore = scores[i];
+                            bestClass = classLabels[i];
+                        }
+                    }
+
+                    // Ejecución Inmediata por Umbral (Regla 3 de Performance)
+                    if (bestScore >= 0.80) {
+                        triggerAction(bestClass);
+                    } else if (bestScore > 0.50) {
+                        // Feedback visual solo si hay duda (menor al umbral pero mayor al ruido general)
+                        predictionDiv.innerText = `... ${bestClass} (${Math.round(bestScore * 100)}%)`;
+                    }
+                }, {
+                    includeSpectrogram: true,
+                    probabilityThreshold: 0.80, // Ajustado mínimo estricto
+                    invokeCallbackOnNoiseAndUnknown: true,
+                    overlapFactor: 0.75 // (Regla 2: Procesamiento de Overlap mucho más ágil: 0.75)
+                });
+
+            } catch (error) {
+                console.error(error);
+                startBtn.disabled = false;
+                startBtn.innerHTML = '<i class="fa-solid fa-microphone"></i> Activar Micrófono';
+                statusText.innerText = "Revise sus permisos de micrófono";
+                statusBadge.classList.add('stopped');
+            }
+        }
+
+        async function stop() {
+            if (!isListening || !recognizer) return;
+            await recognizer.stopListening();
+            isListening = false;
+
+            startBtn.disabled = false;
+            stopBtn.disabled = true;
+
+            statusText.innerText = "IA Detenida";
+            statusBadge.classList.remove('listening');
+            statusBadge.classList.add('stopped');
+            videoWrapper.classList.remove('listening');
+            
+            predictionDiv.innerText = "";
+
+            if (resetTimer !== null) clearTimeout(resetTimer);
+
+            // Reversión sincrónica
+            showVideoSync(videos.base);
+            videos.base.pause();
+        }
+
+        /* 
+         * Manejador de acciones sin delays ni colapsos.
+         * Enrutamiento estricto por exactitud.
+         */
+        function triggerAction(commandName) {
+            let nextVideo = null;
+
+            if (commandName === "Sentado") nextVideo = videos.sentado;
+            else if (commandName === "pata") nextVideo = videos.pata;
+            else if (commandName === "Buen chico") nextVideo = videos.cola;
+
+            // Instante exacto del cambio ejecutado síncronamente
+            if (nextVideo !== null) {
+                predictionDiv.innerText = `¡${commandName}!`;
+                showVideoSync(nextVideo);
+                scheduleReset();
+            }
+        }
+
+        /*
+         * Operación de DOM O(1): Cambio hiper optimizado (Regla 1 y 3).
+         * Solo operamos 2 clases en vez de iterar.
+         */
+        function showVideoSync(videoTarget) {
+            if (currentActiveVideo === videoTarget) return;
+
+            // Quitar al actual síncronamente
+            currentActiveVideo.classList.remove('active');
+            
+            // Pausar y resetear en paralelo sin bloquear el event loop 
+            // Esto libera CPU de decodificación inmediatamente
+            if (currentActiveVideo !== videos.base) {
+                const prev = currentActiveVideo;
+                setTimeout(() => {
+                    prev.pause();
+                    prev.currentTime = 0;
+                }, 0);
+            }
+
+            // Aplicar al nuevo síncronamente
+            videoTarget.classList.add('active');
+            
+            if (videoTarget !== videos.base && isListening) {
+                videoTarget.currentTime = 0; 
+                videoTarget.play().catch(() => {});
+            } else if (isListening) {
+                videoTarget.play().catch(() => {});
+            }
+
+            // Actualizar referencia O(1)
+            currentActiveVideo = videoTarget;
+        }
+
+        function scheduleReset() {
+            if (resetTimer !== null) clearTimeout(resetTimer);
+
+            // Temporizador post-ejecución natural (no retrasa la respuesta principal)
+            resetTimer = setTimeout(() => {
+                if (isListening) {
+                    showVideoSync(videos.base);
+                    predictionDiv.innerText = "";
+                }
+            }, 3000); 
+        }
+    </script>
+</body>
+</html>
